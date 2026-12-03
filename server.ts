@@ -126,6 +126,39 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/auth/demo-login', (req, res) => {
+  const role = req.body?.role === 'teacher' ? 'teacher' : 'student';
+  let targetUserRow: Record<string, unknown> | undefined;
+
+  if (role === 'teacher') {
+    targetUserRow = db.prepare(`SELECT * FROM users WHERE role = 'teacher' LIMIT 1`).get() as Record<string, unknown> | undefined;
+    if (!targetUserRow) {
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      db.prepare(
+        `INSERT INTO users (id, username, display_name, role, class_name, password_hash, points, chestnuts, created_at)
+         VALUES (?, 'admin', 'Thầy Nguyễn Văn Đức (GV Demo)', 'teacher', 'Quản lý lớp', ?, 0, 0, ?)`
+      ).run(id, hashPassword('demo123'), now);
+      targetUserRow = db.prepare(`SELECT * FROM users WHERE id = ?`).get(id) as Record<string, unknown>;
+    }
+  } else {
+    targetUserRow = db.prepare(`SELECT * FROM users WHERE role = 'student' LIMIT 1`).get() as Record<string, unknown> | undefined;
+    if (!targetUserRow) {
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      db.prepare(
+        `INSERT INTO users (id, username, display_name, role, class_name, password_hash, points, chestnuts, created_at)
+         VALUES (?, 'hocsinh_demo', 'Nguyễn Minh Anh (Demo)', 'student', 'Lớp 9A', ?, 45, 10, ?)`
+      ).run(id, hashPassword('demo123'), now);
+      targetUserRow = db.prepare(`SELECT * FROM users WHERE id = ?`).get(id) as Record<string, unknown>;
+    }
+  }
+
+  const user = mapUserRow(targetUserRow);
+  const token = createSession(user.id);
+  res.json({ token, user });
+});
+
 app.get('/api/auth/admin-status', (_req, res) => {
   const adminRow = db.prepare(`SELECT id FROM users WHERE role = 'teacher' LIMIT 1`).get();
   const usingEnvPasscode = isAdminPasscodeSetInEnv();

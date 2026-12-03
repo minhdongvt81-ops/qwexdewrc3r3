@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen, CheckCircle2, Eye, EyeOff, GraduationCap, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Eye, EyeOff, GraduationCap, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
 import { apiFetch, setAuthToken } from '../lib/api';
 import type { AuthUser } from '../../shared/types';
 
@@ -52,6 +52,22 @@ export default function LandingAuthView({ onAuthenticated }: LandingAuthViewProp
       setUsername('');
     }
     setShowAuthModal(true);
+  }
+
+  async function handleDemoLogin(role: 'student' | 'teacher') {
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const res = await apiFetch<{ token: string; user: AuthUser }>('/api/auth/demo-login', {
+        method: 'POST',
+        body: JSON.stringify({ role }),
+      });
+      setAuthToken(res.token);
+      onAuthenticated(res.user);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Đăng nhập demo thất bại.');
+      setSubmitting(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -135,33 +151,46 @@ export default function LandingAuthView({ onAuthenticated }: LandingAuthViewProp
   }
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-slate-50 text-slate-900">
-      {/* Three-zone Top Navigation Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 sm:gap-8">
-          <a href="#top" className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-            ThinkBridge
-          </a>
+    <div className="min-h-[100dvh] flex flex-col bg-slate-50 text-slate-950 font-sans">
+      {/* Top Bar with School Blue theme & Chestnut orange accent */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-sky-100 shadow-xs">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-600 to-blue-700 text-white font-bold flex items-center justify-center text-lg shadow-sm">
+              TB
+            </div>
+            <div>
+              <a href="#top" className="text-lg font-bold tracking-tight text-sky-900 block leading-snug">
+                ThinkBridge
+              </a>
+              <p className="text-[11px] font-medium text-amber-700 leading-none">
+                Hỏi AI thông minh – Tự nghĩ trước khi xem đáp án
+              </p>
+            </div>
+          </div>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-            <a href="#phuong-phap" className="hover:text-slate-900 hover:underline underline-offset-4 whitespace-nowrap shrink-0">
-              Phương pháp
-            </a>
-            <a href="#hoc-sinh" className="hover:text-slate-900 hover:underline underline-offset-4 whitespace-nowrap shrink-0">
-              Học sinh
-            </a>
-            <a href="#giao-vien" className="hover:text-slate-900 hover:underline underline-offset-4 whitespace-nowrap shrink-0">
-              Giáo viên
-            </a>
+            <a href="#phuong-phap" className="hover:text-sky-700 transition-colors">Phương pháp</a>
+            <a href="#hoc-sinh" className="hover:text-sky-700 transition-colors">Học sinh</a>
+            <a href="#giao-vien" className="hover:text-sky-700 transition-colors">Giáo viên</a>
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={() => openAuth('student_login')}
-              className="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => handleDemoLogin('student')}
+              className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg shadow-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              Bắt đầu học
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Học sinh demo</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDemoLogin('teacher')}
+              className="hidden sm:inline-flex min-h-[40px] px-3.5 py-2 text-xs font-semibold text-sky-900 bg-sky-100 hover:bg-sky-200 rounded-lg items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              <span>Giáo viên demo</span>
             </button>
           </div>
         </div>
@@ -169,106 +198,131 @@ export default function LandingAuthView({ onAuthenticated }: LandingAuthViewProp
 
       {/* Hero Section */}
       <main id="top" className="flex-1">
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-12 sm:py-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-center">
-              <p className="text-sm font-medium text-emerald-700 mb-3">
-                Học tập chủ động · Hướng dẫn từng bước
-              </p>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 leading-tight max-w-xl">
-                AI dẫn dắt em tự nghĩ ra lời giải, không làm hộ bài tập.
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 sm:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-semibold w-fit">
+                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                <span>Nền tảng AI học tập có trách nhiệm</span>
+              </div>
+              
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                Hỏi AI thông minh – <span className="text-sky-700">Tự nghĩ trước khi xem đáp án</span>
               </h1>
-              <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                Chụp ảnh hoặc gõ đề bài để nhận gợi ý từng bước. Tích lũy điểm và hạt dẻ mỗi khi tự thử giải trước khi mở đáp án, đồng thời giúp giáo viên theo dõi sát tiến bộ của cả lớp.
+
+              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
+                Gia sư AI Socratic hướng dẫn học sinh từng bước nhỏ, khuyến khích tự tư duy và thưởng hạt dẻ vui vẻ. Đồng thời giúp giáo viên nắm bắt mức độ chủ động của lớp trong tích tắc.
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-3">
+              {/* Quick Demo & Login Actions */}
+              <div className="pt-2 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleDemoLogin('student')}
+                  className="min-h-[48px] px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold rounded-xl shadow-md inline-flex items-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Trải nghiệm Học sinh demo</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleDemoLogin('teacher')}
+                  className="min-h-[48px] px-6 py-3 bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold rounded-xl shadow-md inline-flex items-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                >
+                  <GraduationCap className="w-4 h-4" />
+                  <span>Mở Dashboard Giáo viên demo</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => openAuth('student_login')}
-                  className="min-h-[44px] px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-lg inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[48px] px-5 py-3 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-sm font-semibold rounded-xl transition-colors cursor-pointer"
                 >
-                  <span>Đăng nhập học sinh</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAuth('student_register')}
-                  className="min-h-[44px] px-5 py-2.5 bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Đăng ký tài khoản
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAuth('teacher_login')}
-                  className="min-h-[44px] px-4 py-2.5 text-slate-700 hover:text-slate-900 hover:bg-slate-100 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Cổng Giáo viên
+                  Đăng nhập / Đăng ký
                 </button>
               </div>
             </div>
 
-            <div className="lg:col-span-6 flex">
-              <div className="w-full rounded-2xl overflow-hidden border border-slate-200 bg-white min-h-[240px] sm:min-h-[320px] flex items-center justify-center">
+            <div className="lg:col-span-5">
+              <div className="w-full rounded-2xl overflow-hidden border border-sky-100 shadow-lg bg-white min-h-[260px] sm:min-h-[340px] flex items-center justify-center relative">
                 {!imgFailed ? (
                   <img
                     src="/src/assets/images/hero_thinkbridge_study_1796137580970.jpg"
-                    alt="Bàn học gọn gàng với vở toán và dụng cụ học tập bên cửa sổ sáng"
+                    alt="Không gian học tập ThinkBridge"
                     referrerPolicy="no-referrer"
                     onError={() => setImgFailed(true)}
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="p-8 text-center">
-                    <BookOpen className="w-10 h-10 text-emerald-700 mx-auto mb-3" />
-                    <p className="text-sm font-medium text-slate-700">
-                      Không gian học tập ThinkBridge
-                    </p>
+                  <div className="p-8 text-center bg-sky-50 w-full h-full flex flex-col items-center justify-center">
+                    <BookOpen className="w-12 h-12 text-sky-600 mb-3" />
+                    <p className="text-sm font-bold text-sky-950">ThinkBridge Learning Studio</p>
+                    <p className="text-xs text-sky-700 mt-1">Học sinh tự lập · Giáo viên an tâm</p>
                   </div>
                 )}
+                {/* Floating Chestnut Badge */}
+                <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur px-3.5 py-2 rounded-xl shadow-md border border-amber-200 flex items-center gap-2">
+                  <span className="text-xl">🌰</span>
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">+3 Hạt dẻ khi tự thử</p>
+                    <p className="text-[10px] text-slate-500">Đổi quà văn phòng phẩm hấp dẫn</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Three Clear Pillars */}
-        <section id="phuong-phap" className="border-t border-slate-200 bg-white">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div id="hoc-sinh">
-              <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3">
-                <BookOpen className="w-5 h-5" />
-              </div>
-              <h2 className="text-lg font-semibold text-slate-900">Hỏi bài bằng chữ hoặc ảnh</h2>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                AI phân tích đề bài và chia thành các bước nhỏ. Nút Xem lời giải chỉ mở sau khi học sinh tự viết hướng làm hoặc trả lời câu hỏi kiểm tra ngắn.
+        {/* Three Steps / Pillars */}
+        <section id="phuong-phap" className="border-t border-sky-100 bg-white py-14">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <div className="text-center max-w-2xl mx-auto mb-12">
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+                3 bước học tập có trách nhiệm cùng ThinkBridge
+              </h2>
+              <p className="mt-2 text-sm text-slate-600">
+                Thiết kế đặc biệt giúp học sinh hình thành tư duy độc lập thay vì phụ thuộc tuyệt đối vào AI.
               </p>
             </div>
 
-            <div>
-              <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center mb-3">
-                <CheckCircle2 className="w-5 h-5" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div id="hoc-sinh" className="p-6 rounded-2xl bg-sky-50/70 border border-sky-100 space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-sky-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+                  01
+                </div>
+                <h3 className="text-lg font-bold text-slate-900">Hỏi bài &amp; Nhận gợi ý</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Gửi câu hỏi bằng văn bản hoặc chụp ảnh bài tập. AI phân tích và dẫn dắt từng bước nhỏ, không bao giờ đưa đáp án ngay từ đầu.
+                </p>
               </div>
-              <h2 className="text-lg font-semibold text-slate-900">Tích điểm, hạt dẻ &amp; Sổ tay</h2>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                Mỗi lần tự suy nghĩ trước được thưởng điểm và hạt dẻ thật để đổi quà, theo dõi mục tiêu tuần trong Nhật ký tư duy và lưu bài khó vào Sổ tay ôn tập.
-              </p>
-            </div>
 
-            <div id="giao-vien">
-              <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-800 flex items-center justify-center mb-3">
-                <GraduationCap className="w-5 h-5" />
+              <div className="p-6 rounded-2xl bg-amber-50/70 border border-amber-100 space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+                  02
+                </div>
+                <h3 className="text-lg font-bold text-slate-900">Cổng tự thử trước khi mở giải</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Muốn xem lời giải chi tiết? Hệ thống yêu cầu em tự viết hướng làm hoặc trả lời câu hỏi kiểm tra ngắn trước khi mở khóa đáp án.
+                </p>
               </div>
-              <h2 className="text-lg font-semibold text-slate-900">Dashboard thật cho giáo viên</h2>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                Lọc theo khoảng ngày và môn học để biết bạn nào học chủ động, bạn nào đang dựa vào AI quá nhiều, ghi chú kế hoạch hỗ trợ và xuất báo cáo CSV.
-              </p>
+
+              <div id="giao-vien" className="p-6 rounded-2xl bg-blue-50/70 border border-blue-100 space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-700 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+                  03
+                </div>
+                <h3 className="text-lg font-bold text-slate-900">Nhận thưởng &amp; Giáo viên đồng hành</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Học có trách nhiệm được cộng điểm, hạt dẻ đổi quà. Giáo viên theo dõi sát mức độ chủ động của từng em qua Dashboard trực quan.
+                </p>
+              </div>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-slate-50 py-5 px-4 text-center text-xs text-slate-500">
-        ThinkBridge · Nền tảng hỗ trợ tự học có trách nhiệm dành cho học sinh và giáo viên
+      <footer className="border-t border-sky-100 bg-sky-50/50 py-6 px-4 text-center text-xs text-sky-900">
+        ThinkBridge · Nền tảng AI Chat học tập &amp; Theo dõi tư duy · Hoạt động mượt mà trên mọi thiết bị
       </footer>
 
       {/* Auth Modal */}
@@ -279,34 +333,57 @@ export default function LandingAuthView({ onAuthenticated }: LandingAuthViewProp
           aria-modal="true"
           aria-labelledby="auth-modal-title"
         >
-          <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-xl p-5 sm:p-6 max-h-[92dvh] overflow-y-auto">
+          <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl border border-sky-100 shadow-2xl p-6 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between gap-4 mb-4">
-              <h2 id="auth-modal-title" className="text-lg font-bold text-slate-900">
-                {activeTab === 'student_register'
-                  ? 'Đăng ký học sinh'
-                  : activeTab === 'teacher_login'
-                    ? 'Đăng nhập Giáo viên'
-                    : 'Đăng nhập Học sinh'}
-              </h2>
+              <div>
+                <h2 id="auth-modal-title" className="text-lg font-bold text-slate-900">
+                  {activeTab === 'student_register'
+                    ? 'Đăng ký tài khoản học sinh'
+                    : activeTab === 'teacher_login'
+                      ? 'Đăng nhập Cổng Giáo viên'
+                      : 'Đăng nhập Học sinh'}
+                </h2>
+                <p className="text-xs text-amber-700 mt-0.5">Hỏi AI thông minh – Tự nghĩ trước khi xem đáp án</p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowAuthModal(false)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer"
                 aria-label="Đóng"
               >
                 ✕
               </button>
             </div>
 
+            {/* Quick Demo inside Modal */}
+            <div className="mb-4 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleDemoLogin('student')}
+                className="min-h-[42px] px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Học sinh demo nhanh</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDemoLogin('teacher')}
+                className="min-h-[42px] px-3 py-2 bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Giáo viên demo nhanh</span>
+              </button>
+            </div>
+
             {/* Segmented Tab Switcher */}
-            <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-lg mb-5">
+            <div className="grid grid-cols-3 gap-1 p-1 bg-sky-50 rounded-lg mb-5 border border-sky-100">
               <button
                 type="button"
                 onClick={() => openAuth('student_login')}
                 className={`min-h-[40px] px-2 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                   activeTab === 'student_login'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-sky-900 shadow-xs'
+                    : 'text-slate-600 hover:text-sky-900'
                 }`}
               >
                 Học sinh
@@ -316,8 +393,8 @@ export default function LandingAuthView({ onAuthenticated }: LandingAuthViewProp
                 onClick={() => openAuth('student_register')}
                 className={`min-h-[40px] px-2 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                   activeTab === 'student_register'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-sky-900 shadow-xs'
+                    : 'text-slate-600 hover:text-sky-900'
                 }`}
               >
                 Đăng ký mới
@@ -327,8 +404,8 @@ export default function LandingAuthView({ onAuthenticated }: LandingAuthViewProp
                 onClick={() => openAuth('teacher_login')}
                 className={`min-h-[40px] px-2 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                   activeTab === 'teacher_login'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-sky-900 shadow-xs'
+                    : 'text-slate-600 hover:text-sky-900'
                 }`}
               >
                 Giáo viên
@@ -365,7 +442,7 @@ export default function LandingAuthView({ onAuthenticated }: LandingAuthViewProp
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="Ví dụ: Nguyễn Minh Anh"
-                      className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
                       required
                     />
                   </div>
@@ -378,7 +455,7 @@ export default function LandingAuthView({ onAuthenticated }: LandingAuthViewProp
                       value={className}
                       onChange={(e) => setClassName(e.target.value)}
                       placeholder="Ví dụ: Lớp 9A"
-                      className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
                     />
                   </div>
                 </>
@@ -393,8 +470,8 @@ export default function LandingAuthView({ onAuthenticated }: LandingAuthViewProp
                     type="text"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Ví dụ: Cô Lan — GV Toán"
-                    className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    placeholder="Ví dụ: Thầy Nguyễn Văn Đức"
+                    className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
                   />
                 </div>
               ) : (
@@ -407,11 +484,11 @@ export default function LandingAuthView({ onAuthenticated }: LandingAuthViewProp
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder={
-                      activeTab === 'teacher_login' ? 'admin' : 'Ví dụ: minhanh9a'
+                      activeTab === 'teacher_login' ? 'admin' : 'Ví dụ: minhanh'
                     }
                     autoCapitalize="none"
                     autoCorrect="off"
-                    className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full min-h-[44px] px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
                     required
                   />
                 </div>
@@ -429,13 +506,13 @@ export default function LandingAuthView({ onAuthenticated }: LandingAuthViewProp
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Nhập mật khẩu"
-                    className="w-full min-h-[44px] px-3 py-2 pr-11 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full min-h-[44px] px-3 py-2 pr-11 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-400 hover:text-slate-800 cursor-pointer"
                     aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -446,7 +523,7 @@ export default function LandingAuthView({ onAuthenticated }: LandingAuthViewProp
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full min-h-[46px] bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+                className="w-full min-h-[46px] bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-sm font-bold rounded-lg transition-colors cursor-pointer shadow-sm"
               >
                 {submitting
                   ? 'Đang xử lý...'

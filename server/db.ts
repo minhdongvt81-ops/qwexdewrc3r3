@@ -163,7 +163,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_events_date ON behavior_events(created_at);
 `);
 
-// Ensure gift catalog items exist (configuration catalog only, zero fake user data)
+// Ensure gift catalog items exist
 const defaultGifts = [
   {
     id: 'gift_sticker',
@@ -248,6 +248,57 @@ export function mapUserRow(row: Record<string, unknown>): AuthUser {
     rankLabel: getRankLabel(points),
   };
 }
+
+// Seed Demo Data for Teacher Dashboard (6-10 students) if students table has < 4 users
+function seedDemoDataIfNeeded() {
+  const studentCountRes = db.prepare(`SELECT COUNT(*) as cnt FROM users WHERE role = 'student'`).get() as { cnt: number };
+  if (studentCountRes.cnt >= 5) return;
+
+  const nowIso = new Date().toISOString();
+  const demoTeacherId = crypto.randomUUID();
+  const hashedTeacherPass = hashPassword('admin123');
+
+  db.prepare(
+    `INSERT OR IGNORE INTO users (id, username, display_name, role, class_name, password_hash, points, chestnuts, created_at)
+     VALUES (?, 'admin', 'Thầy Nguyễn Văn Đức (GV Demo)', 'teacher', 'Quản lý lớp', ?, 0, 0, ?)`
+  ).run(demoTeacherId, hashedTeacherPass, nowIso);
+
+  const demoStudents = [
+    { username: 'minhanh', name: 'Nguyễn Minh Anh', class: 'Lớp 9A', pts: 85, nuts: 18, risk: 'Thấp' },
+    { username: 'giakhang', name: 'Trần Gia Khang', class: 'Lớp 9A', pts: 45, nuts: 10, risk: 'Cần theo dõi' },
+    { username: 'thuha', name: 'Lê Thu Hà', class: 'Lớp 9B', pts: 120, nuts: 26, risk: 'Thấp' },
+    { username: 'hoanglong', name: 'Phạm Hoàng Long', class: 'Lớp 9A', pts: 15, nuts: 2, risk: 'Cao' },
+    { username: 'baochau', name: 'Vũ Bảo Châu', class: 'Lớp 9B', pts: 95, nuts: 21, risk: 'Thấp' },
+    { username: 'ductrung', name: 'Đỗ Đức Trung', class: 'Lớp 9A', pts: 30, nuts: 6, risk: 'Cần theo dõi' },
+    { username: 'lanchi', name: 'Hoàng Lan Chi', class: 'Lớp 9B', pts: 110, nuts: 24, risk: 'Thấp' },
+    { username: 'quanghuy', name: 'Nguyễn Quang Huy', class: 'Lớp 9A', pts: 20, nuts: 1, risk: 'Cao' },
+  ];
+
+  const hashedStudentPass = hashPassword('demo123');
+  for (const ds of demoStudents) {
+    const studentId = crypto.randomUUID();
+    db.prepare(
+      `INSERT OR IGNORE INTO users (id, username, display_name, role, class_name, password_hash, points, chestnuts, created_at)
+       VALUES (?, ?, ?, 'student', ?, ?, ?, ?, ?)`
+    ).run(studentId, ds.username, ds.name, ds.class, hashedStudentPass, ds.pts, ds.nuts, nowIso);
+
+    // Seed behavior events based on risk profile
+    const eventTypes = ds.risk === 'Thấp'
+      ? ['question', 'self_attempt', 'correct_attempt', 'self_attempt', 'correct_attempt', 'hint_request']
+      : ds.risk === 'Cần theo dõi'
+        ? ['question', 'hint_request', 'hint_request', 'self_attempt', 'solution_request_granted']
+        : ['question', 'solution_request_blocked', 'solution_request_blocked', 'solution_request_granted', 'solution_request_granted'];
+
+    for (const et of eventTypes) {
+      db.prepare(
+        `INSERT INTO behavior_events (id, user_id, subject, event_type, created_at)
+         VALUES (?, ?, 'Toán', ?, ?)`
+      ).run(crypto.randomUUID(), studentId, et, nowIso);
+    }
+  }
+}
+
+seedDemoDataIfNeeded();
 
 export function createSession(userId: string): string {
   const rawToken = crypto.randomBytes(32).toString('hex');
